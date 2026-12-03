@@ -39,3 +39,6 @@ export interface ProductPerformance {
   bySource: Record<Source, number>
   days: { day: string; views: number; whatsappClicks: number }[]
 }
+
+/** Por quanto tempo os eventos das lojas são guardados. A política de privacidade cita este prazo. */
+export const EVENT_RETENTION_MONTHS = 24

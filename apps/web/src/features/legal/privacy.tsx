@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { EVENT_RETENTION_MONTHS } from '@mostrua/contracts'
 import { COMPANY, LegalLayout, type LegalSection, List, Strong } from './legal-layout'
 
 const link = 'font-semibold text-ink underline underline-offset-2'
@@ -63,7 +64,7 @@ const sections: LegalSection[] = [
     id: 'retencao', title: 'Por quanto tempo guardamos',
     body: <List items={[
       'Dados da conta e da loja: enquanto a conta estiver ativa. Ao excluir a conta, são apagados na hora, com as fotos e as métricas das lojas, exceto o que a lei obrigar a manter. Cópias de segurança do banco são sobrescritas em até 30 dias.',
-      'Eventos de navegação das lojas: até 24 meses, para os gráficos anuais do painel.',
+      `Eventos de navegação das lojas: até ${EVENT_RETENTION_MONTHS} meses, para os gráficos anuais do painel. Depois disso, são apagados automaticamente.`,
       'Registros de acesso: 6 meses, como determina o Marco Civil da Internet.',
       'Sessões de login: até expirarem ou até você sair.',
     ]} />,

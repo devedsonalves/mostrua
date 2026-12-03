@@ -8,6 +8,19 @@ const productViews = sql<number>`count(*) filter (where ${events.type} = 'produc
 const productClicks = sql<number>`count(*) filter (where ${events.type} in ('whatsapp_click', 'order_item'))`.mapWith(Number)
 
 export const createAnalyticsRepository = (db: Executor) => ({
+  /** Apaga em lotes, para não segurar a tabela por muito tempo. Devolve quantos eventos saíram. */
+  async deleteEventsBefore(cutoff: Date, batch = 5000) {
+    let total = 0
+    for (;;) {
+      const { rowCount } = await db.execute(sql`
+        delete from ${events} where ${events.id} in (
+          select ${events.id} from ${events} where ${events.createdAt} < ${cutoff} limit ${batch}
+        )`)
+      total += rowCount ?? 0
+      if ((rowCount ?? 0) < batch) return total
+    }
+  },
+
   async insertEvents(rows: EventRow[]) {
     // O ID vem do navegador: só mantém o vínculo quando o produto é mesmo daquela loja.
     const ids = [...new Set(rows.flatMap((r) => r.productId ?? []))]

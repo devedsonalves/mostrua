@@ -187,6 +187,8 @@ export const events = pgTable(
   (t) => [
     index('events_store_type_time_idx').on(t.storeId, t.type, t.createdAt),
     index('events_product_time_idx').on(t.productId, t.createdAt),
+    // Para a limpeza dos eventos antigos (retenção) não varrer a tabela inteira.
+    index('events_created_idx').on(t.createdAt),
   ],
 )
 

@@ -15,6 +15,13 @@
       "when": 1796312876407,
       "tag": "0001_order_item_event",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796330625365,
+      "tag": "0002_events_created_index",
+      "breakpoints": true
     }
   ]
 }

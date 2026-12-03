@@ -1,5 +1,5 @@
 import type { Logger } from 'pino'
-import { type Overview, type ProductPerformance, type Source, type TrackEvent, PRESET_THEMES, SOURCES, normalizeSearch } from '@mostrua/contracts'
+import { type Overview, type ProductPerformance, type Source, type TrackEvent, EVENT_RETENTION_MONTHS, PRESET_THEMES, SOURCES, normalizeSearch } from '@mostrua/contracts'
 import type { Cache } from '../../infra/cache.js'
 import type { StoresRepository } from '../stores/stores.repository.js'
 import type { AnalyticsRepository, EventRow } from './analytics.repository.js'
@@ -27,6 +27,14 @@ export const createAnalyticsService = (deps: { repo: AnalyticsRepository; stores
 
   return {
     flush,
+    /** Retenção: apaga eventos mais antigos que EVENT_RETENTION_MONTHS. */
+    async purgeOldEvents(now = new Date()) {
+      const cutoff = new Date(now)
+      cutoff.setMonth(cutoff.getMonth() - EVENT_RETENTION_MONTHS)
+      const deleted = await repo.deleteEventsBefore(cutoff)
+      if (deleted) logger.info({ deleted, before: cutoff.toISOString() }, 'Eventos antigos apagados')
+      return deleted
+    },
     track(storeId: string, event: TrackEvent) {
       if (buffer.length >= MAX_BUFFER) return
       const term = event.type === 'search' ? normalizeSearch(event.term ?? '').replace(/[^a-z0-9 -]/g, '').trim() : null

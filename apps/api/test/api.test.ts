@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
+import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { memberships } from '../src/db/schema.js'
+import { events, memberships } from '../src/db/schema.js'
 import { type Merchant, setup } from './helpers.js'
 
 const ctx = setup()
@@ -249,5 +250,24 @@ describe('exclusão de conta', () => {
 
     await owner.agent.post('/api/account/deletion').send({ password: 'senha-forte-1', confirmation: 'EXCLUIR' }).expect(204)
     await partner.agent.get(owner.base).expect(200)
+  })
+})
+
+describe('retenção de eventos', () => {
+  it('apaga só os eventos mais antigos que o prazo, em lotes', async () => {
+    const m = await ctx.merchant()
+    const now = new Date('2026-12-03T12:00:00Z')
+    const at = (months: number, days = 0) => { const d = new Date(now); d.setMonth(d.getMonth() - months); d.setDate(d.getDate() - days); return d }
+    const row = (createdAt: Date) => ({ storeId: m.storeId, type: 'visit' as const, source: 'direct' as const, visitorId: 'visitante-teste', createdAt })
+    await container.db.insert(events).values([row(at(30)), row(at(24, 1)), row(at(24, -1)), row(at(1)), row(now)])
+
+    const repo = (await import('../src/modules/analytics/analytics.repository.js')).createAnalyticsRepository(container.db)
+    const cutoff = at(24)
+    // Lote de 1 força várias voltas do laço.
+    expect(await repo.deleteEventsBefore(cutoff, 1)).toBeGreaterThanOrEqual(2)
+    const left = await container.db.select({ createdAt: events.createdAt }).from(events).where(eq(events.storeId, m.storeId))
+    expect(left).toHaveLength(3)
+    expect(left.every((e) => e.createdAt >= cutoff)).toBe(true)
+    expect(await container.analytics.purgeOldEvents(now)).toBe(0)
   })
 })
