@@ -1,0 +1,26 @@
+/* A foto é noturna: o lado esquerdo escurece para o texto, a vitrine da direita fica acesa. */
+.landing-photo { filter: saturate(1.05); }
+.landing-wash {
+  background:
+    linear-gradient(90deg, rgb(12 10 9 / 0.88) 0%, rgb(12 10 9 / 0.6) 34%, rgb(12 10 9 / 0) 60%),
+    linear-gradient(0deg, rgb(12 10 9 / 0.35), transparent 30%);
+}
+@media (max-width: 767px) {
+  .landing-wash { background: linear-gradient(180deg, rgb(12 10 9 / 0.85) 0%, rgb(12 10 9 / 0.6) 55%, rgb(12 10 9 / 0.15) 100%); }
+}
+
+/* Cantos côncavos do recorte branco. */
+.landing-notch {
+  width: 26px; height: 26px;
+  background: radial-gradient(circle at 0 0, transparent 25.5px, #fff 26px);
+}
+
+/* Faixas de inauguração. O laço (duas cópias, deslocadas pela metade) é animado em motion.ts. */
+.landing-tape { border-block: 2px solid rgb(255 255 255 / 0.14); }
+
+/* Luz quente no canto do convite final. */
+.landing-cta-glow {
+  background:
+    radial-gradient(50% 70% at 100% 0%, rgb(255 200 150 / 0.28), transparent 70%),
+    radial-gradient(40% 60% at 0% 100%, rgb(60 20 5 / 0.35), transparent 70%);
+}

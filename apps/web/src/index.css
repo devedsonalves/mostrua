@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  /* Só para o nome Mostrua. */
+  --font-brand: 'Righteous', var(--font-sans);
+
+  --color-outer: #e4e3df;
+  --color-shell: #f3f2ef;
+  --color-ink: #161412;
+  --color-ink-2: #55514b;
+  --color-ink-3: #6b675f;
+  --color-line: #e4e2de;
+  --color-line-2: #eceae6;
+  --color-field: #faf9f7;
+  --color-row: #f7f6f3;
+  --color-night: #1c1917;
+  --color-accent: #d9622b;
+  --color-accent-ink: #b4501f;
+  --color-accent-soft: #fbe9df;
+  --color-ok: #3f9b5e;
+  --color-warn: #d9a21b;
+  --color-mute: #a8a49c;
+
+  --radius-shell: 30px;
+  --radius-card: 24px;
+  --radius-field: 14px;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--color-outer); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button, [role='button'], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  dialog { color: inherit; }
+  h1, h2, h3 { text-wrap: balance; }
+  ::-webkit-details-marker { display: none; }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+  background: var(--color-field);
+  color: var(--color-ink);
+  /* 16px evita o zoom automático do iOS ao focar. */
+  font-size: 16px;
+  &::placeholder { color: var(--color-ink-3); }
+  &:focus { outline: 2px solid var(--color-ink); outline-offset: -1px; }
+  &[aria-invalid='true'] { border-color: var(--color-accent-ink); }
+  @media (min-width: 768px) { font-size: 15px; }
+}
+
+/* Descrição do produto, no editor e na loja. */
+@utility prose-product {
+  line-height: 1.65;
+  & p, & ul, & ol, & blockquote { margin: 0 0 0.8em; }
+  & ul { list-style: disc; padding-left: 1.25em; }
+  & ol { list-style: decimal; padding-left: 1.25em; }
+  & h3, & h4 { font-weight: 650; margin: 1.2em 0 0.4em; }
+  & a { text-decoration: underline; }
+  & :last-child { margin-bottom: 0; }
+}
+
+@layer components {
+dialog.sheet {
+  border: 0; padding: 0; max-width: none; max-height: none; overscroll-behavior: contain;
+  &::backdrop { background: rgb(22 20 18 / 0.45); }
+  &[open] { animation: sheet-in 0.2s ease-out; }
+}
+dialog.sheet[data-side='right'][open] { animation-name: sheet-right; }
+dialog.sheet[data-side='bottom'][open] { animation-name: sheet-up; }
+}
+@keyframes sheet-in { from { opacity: 0; transform: scale(0.98); } }
+@keyframes sheet-right { from { transform: translateX(40px); opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

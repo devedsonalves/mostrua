@@ -1,0 +1,42 @@
+@layer components {
+.sf {
+  background: var(--sf-bg); color: var(--sf-ink); font-family: var(--sf-body);
+  --sf-line: color-mix(in srgb, var(--sf-ink) 18%, transparent);
+  --sf-tint: color-mix(in srgb, var(--sf-ink) 7%, var(--sf-bg));
+  --sf-soft: color-mix(in srgb, var(--sf-ink) 80%, var(--sf-bg));
+}
+.sf-h { font-family: var(--sf-heading); font-weight: 600; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; }
+.sf[data-preset='editorial'] .sf-h { font-weight: 800; font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.03em; line-height: 0.98; }
+.sf[data-preset='classico'] .sf-h { font-weight: 420; letter-spacing: -0.025em; }
+.sf-btn {
+  display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; padding: 0 24px;
+  border-radius: var(--sf-btn-r); background: var(--sf-accent); color: var(--sf-on-accent); font-weight: 650; text-align: center; transition: filter 0.15s;
+}
+.sf-btn:hover { filter: brightness(0.93); }
+.sf-btn:disabled { opacity: 0.55; }
+.sf-btn[data-outline] { background: transparent; color: var(--sf-ink); box-shadow: inset 0 0 0 1.5px var(--sf-ink); }
+.sf-field { width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--sf-line); border-radius: min(var(--sf-r), 14px); background: transparent; color: inherit; font-size: 16px; }
+.sf-field::placeholder { color: var(--sf-soft); }
+.sf-img { border-radius: var(--sf-r); background: var(--sf-tint); overflow: hidden; }
+.sf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
+@media (min-width: 768px) { .sf-grid { grid-template-columns: repeat(min(var(--sf-cols), 3), minmax(0, 1fr)); gap: 40px 20px; } }
+@media (min-width: 1100px) { .sf-grid { grid-template-columns: repeat(var(--sf-cols), minmax(0, 1fr)); } }
+.sf-wrap { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: 16px; }
+@media (min-width: 768px) { .sf-wrap { padding-inline: 32px; } }
+.sf-chip { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid var(--sf-line); border-radius: var(--sf-btn-r); font-weight: 550; white-space: nowrap; }
+.sf-chip[aria-pressed='true'], .sf-chip[aria-current='page'] { background: var(--sf-ink); color: var(--sf-on-ink); border-color: var(--sf-ink); }
+.sf-chip[data-off='true'] { text-decoration: line-through; border-style: dashed; color: var(--sf-soft); }
+.sf-chip[data-off='true'][aria-pressed='true'] { color: var(--sf-on-ink); }
+.sf-dialog h2 { font-family: var(--sf-heading); }
+
+/* Prateleiras da home fecham sempre uma linha completa: 4 no celular, até 3 no tablet e o total de colunas no desktop. */
+.sf-shelf .sf-grid > li:nth-child(n + 5) { display: none; }
+@media (min-width: 768px) and (max-width: 1099px) { .sf-shelf:not([data-cols='2']) .sf-grid > li:nth-child(n + 4) { display: none; } }
+@media (min-width: 1100px) {
+  .sf-shelf[data-cols='5'] .sf-grid > li:nth-child(5) { display: block; }
+  .sf-shelf[data-cols='3'] .sf-grid > li:nth-child(n + 4) { display: none; }
+}
+}
+
+/* Fora da camada: precisa vencer o bg-white padrão do Dialog. */
+dialog.sheet.sf-dialog { background: var(--sf-bg); color: var(--sf-ink); }
