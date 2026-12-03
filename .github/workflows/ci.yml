@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Um push novo no mesmo branch cancela a execução anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: mostrua
+          POSTGRES_PASSWORD: mostrua
+          POSTGRES_DB: mostrua
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mostrua"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      # Os testes recriam este banco a cada execução (apps/api/test/global-setup.ts).
+      TEST_DATABASE_URL: postgres://mostrua:mostrua@localhost:5432/mostrua_test
+    steps:
+      - uses: actions/checkout@v4
+
+      # A versão do pnpm vem do campo packageManager do package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Migrações em dia com o schema
+        working-directory: apps/api
+        run: |
+          pnpm db:generate
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::O schema mudou sem migração. Rode 'pnpm db:generate' e faça commit da pasta apps/api/drizzle."
+            git status --porcelain drizzle
+            exit 1
+          fi
+
+      - name: Testes
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  docker:
+    name: Imagem de produção
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # Só confere que a imagem compila; o envio para um registro fica para o deploy.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
