@@ -1,6 +1,7 @@
 import type { Logger } from 'pino'
-import { type Overview, type ProductPerformance, type Source, type TrackEvent, EVENT_RETENTION_MONTHS, PRESET_THEMES, SOURCES, normalizeSearch } from '@mostrua/contracts'
+import { type Overview, type ProductPerformance, type Source, type TrackEvent, EVENT_RETENTION_MONTHS, PLANS, PRESET_THEMES, SOURCES, asPlan, normalizeSearch } from '@mostrua/contracts'
 import type { Cache } from '../../infra/cache.js'
+import { captureError } from '../../infra/monitoring.js'
 import type { StoresRepository } from '../stores/stores.repository.js'
 import type { AnalyticsRepository, EventRow } from './analytics.repository.js'
 
@@ -22,7 +23,12 @@ export const createAnalyticsService = (deps: { repo: AnalyticsRepository; stores
     timer = null
     const batch = buffer
     buffer = []
-    if (batch.length) await repo.insertEvents(batch).catch((err) => logger.error({ err, lost: batch.length }, 'Falha ao gravar eventos'))
+    if (batch.length) {
+      await repo.insertEvents(batch).catch((err) => {
+        logger.error({ err, lost: batch.length }, 'Falha ao gravar eventos')
+        captureError(err, { task: 'flush-events' })
+      })
+    }
   }
 
   return {
@@ -45,12 +51,13 @@ export const createAnalyticsService = (deps: { repo: AnalyticsRepository; stores
     },
 
     async overview(storeId: string): Promise<Overview> {
-      const [week, sources, months, topProducts, inventory, activities] = await Promise.all([
+      const inventory = await repo.inventory(storeId)
+      const historyLocked = !PLANS[asPlan(inventory.store.plan)].history
+      const [week, sources, months, topProducts, activities] = await Promise.all([
         repo.weekTotals(storeId),
         repo.weekSources(storeId),
-        repo.months(storeId),
+        historyLocked ? Promise.resolve([]) : repo.months(storeId),
         repo.topProducts(storeId, 5),
-        repo.inventory(storeId),
         storesRepo.recentActivities(storeId, 8),
       ])
       const products = { published: 0, draft: 0, archived: 0 }
@@ -60,6 +67,7 @@ export const createAnalyticsService = (deps: { repo: AnalyticsRepository; stores
       return {
         week: { ...week, bySource: bySource(sources) },
         months,
+        historyLocked,
         topProducts,
         products,
         categories: inventory.categories,

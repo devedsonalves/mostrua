@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   type AnyPgColumn, bigserial, boolean, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
-import type { ProductOptions, Social, Theme } from '@mostrua/contracts'
+import { type ProductOptions, type Social, type Theme, SUBSCRIPTION_STATUSES } from '@mostrua/contracts'
 
 const ts = (name: string) => timestamp(name, { withTimezone: true })
 const id = () => uuid('id').primaryKey().defaultRandom()
@@ -16,6 +16,7 @@ export const productStatusEnum = pgEnum('product_status', ['draft', 'published',
 export const domainStatusEnum = pgEnum('domain_status', ['pending', 'verified'])
 export const eventTypeEnum = pgEnum('event_type', ['visit', 'product_view', 'whatsapp_click', 'search', 'order_item'])
 export const sourceEnum = pgEnum('event_source', ['whatsapp', 'instagram', 'direct', 'other'])
+export const subscriptionStatusEnum = pgEnum('subscription_status', SUBSCRIPTION_STATUSES)
 
 export const users = pgTable('users', {
   id: id(),
@@ -62,6 +63,7 @@ export const stores = pgTable('stores', {
   visibility: visibilityEnum('visibility').notNull().default('public'),
   passwordHash: text('password_hash'),
   publishedAt: ts('published_at'),
+  /** Plano em vigor, mantido pelo módulo de cobrança. Os limites leem daqui. */
   plan: text('plan').notNull().default('free'),
   theme: jsonb('theme').$type<Theme>().notNull(),
   draftTheme: jsonb('draft_theme').$type<Theme>().notNull(),
@@ -202,4 +204,50 @@ export const activities = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('activities_store_time_idx').on(t.storeId, t.createdAt.desc())],
+)
+
+/* ---------- Cobrança (Asaas) ---------- */
+
+/** Cliente no gateway, um por pessoa. O CPF/CNPJ fica só no Asaas; aqui, apenas o final para reconhecimento. */
+export const billingCustomers = pgTable('billing_customers', {
+  userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  providerId: text('provider_id').notNull().unique(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  documentHint: text('document_hint').notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+/**
+ * Assinatura de uma loja. `plan`/`cycle` são o que está sendo cobrado; `paidPlan`/`paidUntil`, o que já foi pago.
+ * O plano em vigor sai da combinação dos dois (ver billing.service).
+ */
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    storeId: uuid('store_id').primaryKey().references(() => stores.id, { onDelete: 'cascade' }),
+    payerId: uuid('payer_id').references(() => users.id, { onDelete: 'set null' }),
+    plan: text('plan').notNull(),
+    cycle: text('cycle').notNull(),
+    status: subscriptionStatusEnum('status').notNull(),
+    providerId: text('provider_id').unique(),
+    paidPlan: text('paid_plan'),
+    paidUntil: ts('paid_until'),
+    invoiceUrl: text('invoice_url'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('subscriptions_paid_until_idx').on(t.paidUntil)],
+)
+
+/** Webhooks já processados: o Asaas entrega cada evento pelo menos uma vez, às vezes mais. */
+export const billingEvents = pgTable(
+  'billing_events',
+  {
+    id: text('id').primaryKey(),
+    type: text('type').notNull(),
+    receivedAt: ts('received_at').notNull().defaultNow(),
+  },
+  (t) => [index('billing_events_received_idx').on(t.receivedAt)],
 )

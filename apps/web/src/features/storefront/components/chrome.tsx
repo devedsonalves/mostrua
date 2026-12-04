@@ -78,6 +78,7 @@ export const Footer = () => {
       <div className="sf-wrap mt-12 flex flex-wrap gap-x-6 gap-y-1 border-t border-current/15 pt-6 text-sm opacity-75">
         <a href={`${legalBase}/privacidade`} className="flex min-h-11 items-center hover:underline">Privacidade</a>
         <button type="button" onClick={openCookiePreferences} className="flex min-h-11 items-center hover:underline">Preferências de cookies</button>
+        {store.badge && <a href={`${legalBase}/?utm_source=selo&utm_medium=${encodeURIComponent(store.slug)}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center hover:underline sm:ml-auto">Feito com Mostrua</a>}
       </div>
     </footer>
   )

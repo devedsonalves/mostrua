@@ -1,4 +1,4 @@
-import type { CatalogQuery, Facets, Paginated, StorefrontProduct, StorefrontProductDetails, StorefrontResponse } from '@mostrua/contracts'
+import { type CatalogQuery, type Facets, type Paginated, type StorefrontProduct, type StorefrontProductDetails, type StorefrontResponse, PLANS, asPlan } from '@mostrua/contracts'
 import { AppError, forbidden, notFound } from '../../core/errors.js'
 import { safeEqual, sign, verifyPassword } from '../../core/crypto.js'
 import type { Cache } from '../../infra/cache.js'
@@ -66,7 +66,7 @@ export const createStorefrontService = (deps: { stores: StoresService; repo: Cat
       return {
         cacheable,
         body: {
-          locked: false, preview: isMember,
+          locked: false, preview: isMember, badge: PLANS[asPlan(store.plan)].badge,
           id: store.id, name: store.name, slug: store.slug, segment: store.segment, description: store.description, email: store.email,
           address: store.address, openingHours: store.openingHours, whatsapp: store.whatsapp, whatsappTemplate: store.whatsappTemplate,
           social: store.social, maxInstallments: store.maxInstallments,

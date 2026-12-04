@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Archive, Camera, ImageOff, LayoutGrid, List, Package, Pencil, Plus, Search, Star, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { type ProductStatus, type ProductSummary, isPromoActive } from '@mostrua/contracts'
+import { PLANS, type ProductStatus, type ProductSummary, isPromoActive } from '@mostrua/contracts'
 import { api, toQuery } from '@/shared/api/client'
 import { cx, storage, thumb, useDebounced, useTitle } from '@/shared/lib/utils'
 import { Button, ButtonLink, IconButton } from '@/shared/ui/button'
@@ -10,7 +10,8 @@ import { EmptyState, LoadError, Skeleton, StatusPill } from '@/shared/ui/feedbac
 import { Segmented, Select } from '@/shared/ui/form'
 import { Price } from '@/shared/ui/price'
 import { useToast } from '@/shared/ui/toast'
-import { useCategories, useInvalidateCatalog, useProducts, useStorePath } from '../api'
+import { useAdmin, useCategories, useInvalidateCatalog, useProducts, useStorePath } from '../api'
+import { PLANS_LINK } from '../settings/billing'
 import { PageHeader } from '../layout/admin-layout'
 import { QuickAdd } from './quick-add'
 
@@ -101,6 +102,11 @@ export const ProductsPage = () => {
     toQuery({ q: params.get('q'), status, categoryId: params.get('categoria'), sort: params.get('sort'), page, pageSize: PAGE_SIZE }),
   )
   const filtering = Boolean(params.get('q') || status || params.get('categoria'))
+  const { store } = useAdmin()
+  const plan = PLANS[store.plan]
+  // Os contadores respeitam busca e categoria; sem esses filtros, valem para a loja toda.
+  const published = !params.get('q') && !params.get('categoria') ? data?.counts.published : undefined
+  const atLimit = plan.productLimit !== null && published !== undefined && published >= plan.productLimit
   const pages = data ? Math.ceil(data.total / PAGE_SIZE) : 0
 
   return (
@@ -109,6 +115,12 @@ export const ProductsPage = () => {
         <Button variant="secondary" icon={<Camera size={18} />} onClick={() => setQuick(true)} className="lg:hidden">Rápido</Button>
         <ButtonLink to="/painel/produtos/novo" icon={<Plus size={18} />}>Adicionar produto</ButtonLink>
       </PageHeader>
+      {atLimit && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent-soft p-4">
+          <p className="max-w-xl font-medium">A loja chegou a {plan.productLimit} produtos publicados, o limite do plano {plan.name}. Novos produtos ficam em rascunho até você arquivar algum ou mudar de plano.</p>
+          {store.role === 'owner' && <ButtonLink to={PLANS_LINK} variant="secondary">Ver planos</ButtonLink>}
+        </div>
+      )}
       <div className="mb-4 grid gap-3">
         <Segmented label="Status" value={status} onChange={(v) => update({ status: v })} className="sm:w-fit"
           options={[

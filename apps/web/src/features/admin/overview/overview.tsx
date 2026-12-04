@@ -11,6 +11,7 @@ import { Segmented } from '@/shared/ui/form'
 import { useToast } from '@/shared/ui/toast'
 import { useAdmin, useOverview, useStoreMutation } from '../api'
 import { PageHeader, storeUrl } from '../layout/admin-layout'
+import { PLANS_LINK } from '../settings/billing'
 
 const Delta = ({ now, before }: { now: number; before: number }) => {
   if (!before) return <span className="text-sm text-ink-3">Sem semana anterior para comparar</span>
@@ -42,6 +43,21 @@ const monthName = (month: string, style: 'short' | 'long') =>
 
 const MonthlyChart = ({ data }: { data: Overview }) => {
   const [metric, setMetric] = useState<'visits' | 'whatsappClicks'>('visits')
+  const { store } = useAdmin()
+  if (data.historyLocked) {
+    return (
+      <Card className="flex flex-col lg:col-span-8">
+        <h2 className="text-lg font-semibold">Últimos 12 meses</h2>
+        <div aria-hidden className="mt-8 flex h-40 items-end gap-2 opacity-40">
+          {[30, 42, 38, 55, 48, 62, 58, 70, 66, 80, 76, 92].map((h, i) => <span key={i} className="flex-1 rounded-md bg-line" style={{ height: `${h}%` }} />)}
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-md text-ink-2">Veja como as visitas e os cliques evoluem mês a mês nos planos Loja e Marca. No Grátis, os números da semana ficam aqui em cima.</p>
+          {store.role === 'owner' && <ButtonLink to={PLANS_LINK} variant="secondary">Ver planos</ButtonLink>}
+        </div>
+      </Card>
+    )
+  }
   return (
     <Card className="lg:col-span-8">
       <div className="mb-10 flex flex-wrap items-center justify-between gap-3">

@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { BILLING_GRACE_DAYS } from '@mostrua/contracts'
 import { COMPANY, LegalLayout, type LegalSection, List, Strong } from './legal-layout'
 
 const sections: LegalSection[] = [
@@ -55,8 +56,11 @@ const sections: LegalSection[] = [
   {
     id: 'planos', title: 'Planos e pagamento',
     body: <>
-      <p>Os recursos de cada plano, os preços e a forma de cobrança são informados antes da contratação. Mudanças de preço são avisadas com pelo menos 30 dias de antecedência e valem a partir do ciclo seguinte.</p>
-      <p>Você pode cancelar quando quiser, pelo e-mail {COMPANY.email}. O acesso continua até o fim do período já pago. Valores de períodos iniciados não são devolvidos, salvo quando a lei exigir.</p>
+      <p>A {COMPANY.brand} tem um plano gratuito e planos pagos, cobrados por loja, todo mês ou uma vez por ano. Os recursos e os preços de cada um aparecem na página inicial e em Configurações → Conta e plano antes da contratação.</p>
+      <p>A cobrança é feita pelo Asaas, que recebe o pagamento por Pix, boleto ou cartão e emite os comprovantes. A renovação é automática, no mesmo dia de cada ciclo. O plano pago é liberado quando o pagamento é confirmado; se uma fatura ficar em aberto por mais de {BILLING_GRACE_DAYS} dias depois do vencimento, a loja volta ao plano gratuito até a regularização.</p>
+      <p>Ao mudar para um plano maior, os recursos novos valem na hora e o novo valor entra na próxima cobrança. Ao mudar para um plano menor, a mudança vale a partir do próximo período.</p>
+      <p>Você pode cancelar quando quiser, em Configurações → Conta e plano, sem multa. O plano continua até o fim do período já pago e depois a loja volta ao gratuito, sem perder produtos nem dados. Valores de períodos iniciados não são devolvidos, salvo quando a lei exigir, como no direito de arrependimento de 7 dias da primeira contratação.</p>
+      <p>Mudanças de preço são avisadas com pelo menos 30 dias de antecedência e valem a partir do ciclo seguinte.</p>
     </>,
   },
   {

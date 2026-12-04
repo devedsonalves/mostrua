@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import request from 'supertest'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { events, memberships } from '../src/db/schema.js'
+import { events, memberships, stores } from '../src/db/schema.js'
 import { type Merchant, setup } from './helpers.js'
 
 const ctx = setup()
@@ -17,6 +17,8 @@ const product = { name: 'Blazer Ônix', priceCents: 50000, status: 'published' }
 beforeAll(async () => {
   a = await ctx.merchant()
   b = await ctx.merchant()
+  // Estes testes cobrem recursos do plano mais completo; a cobrança tem a própria suíte (billing.test.ts).
+  await container.db.update(stores).set({ plan: 'marca' }).where(inArray(stores.id, [a.storeId, b.storeId]))
 })
 afterAll(() => container.close())
 
@@ -160,9 +162,16 @@ describe('loja pública', () => {
   })
 })
 
+/** Loja num plano pago, que mostra o histórico de 12 meses. */
+const paidMerchant = async () => {
+  const m = await ctx.merchant()
+  await container.db.update(stores).set({ plan: 'loja' }).where(eq(stores.id, m.storeId))
+  return m
+}
+
 describe('métricas e domínio', () => {
   it('conta eventos e descarta produto de outra loja', async () => {
-    const m = await ctx.merchant()
+    const m = await paidMerchant()
     await m.agent.post(`${m.base}/publish`)
     const own = (await m.agent.post(`${m.base}/products`).send(product)).body.id
     const foreign = (await b.agent.post(`${b.base}/products`).send(product)).body.id
@@ -182,7 +191,7 @@ describe('métricas e domínio', () => {
     expect(perf.body.days).toHaveLength(30)
   })
   it('pedido com vários produtos conta um clique na loja e um em cada produto', async () => {
-    const m = await ctx.merchant()
+    const m = await paidMerchant()
     await m.agent.post(`${m.base}/publish`)
     const ids = [(await m.agent.post(`${m.base}/products`).send(product)).body.id, (await m.agent.post(`${m.base}/products`).send(product)).body.id]
     for (const body of [{ type: 'whatsapp_click' }, ...ids.map((productId) => ({ type: 'order_item', productId }))]) {

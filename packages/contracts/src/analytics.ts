@@ -29,6 +29,8 @@ export interface Overview {
   products: { published: number; draft: number; archived: number }
   categories: number
   months: { month: string; visits: number; whatsappClicks: number }[]
+  /** No plano gratuito o histórico mensal não vem: `months` fica vazio. */
+  historyLocked: boolean
   topProducts: { id: string; name: string; coverUrl: string | null; views: number; whatsappClicks: number }[]
   activities: Activity[]
   checklist: { id: 'product' | 'category' | 'customize' | 'whatsapp' | 'publish'; done: boolean }[]

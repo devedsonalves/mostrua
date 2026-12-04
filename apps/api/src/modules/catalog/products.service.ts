@@ -1,8 +1,8 @@
 import sanitizeHtml from 'sanitize-html'
 import {
-  type ProductData, type ProductDetails, type ProductList, type ProductQuery, type ProductStatus, combineVariants, normalizeSearch, slugify,
+  PLANS, asPlan, type ProductData, type ProductDetails, type ProductList, type ProductQuery, type ProductStatus, combineVariants, normalizeSearch, slugify,
 } from '@mostrua/contracts'
-import { badRequest, conflict, isUniqueViolation, notFound } from '../../core/errors.js'
+import { badRequest, conflict, isUniqueViolation, notFound, planLimit } from '../../core/errors.js'
 import type { Db } from '../../db/client.js'
 import type { Actor } from '../../http/helpers.js'
 import type { StoresRepository } from '../stores/stores.repository.js'
@@ -28,6 +28,16 @@ export const firstFreeSlug = (base: string, taken: Set<string>) => {
 
 export const createProductsService = (deps: { db: Db; repo: CatalogRepository; storesRepo: StoresRepository }) => {
   const { db, repo, storesRepo } = deps
+
+  /** Publicar conta para o limite do plano; rascunhos e arquivados, não. Quem já está publicado continua. */
+  const assertCanPublish = async (storeId: string, productId?: string) => {
+    const store = await storesRepo.findById(storeId)
+    const plan = PLANS[asPlan(store?.plan)]
+    if (plan.productLimit === null) return
+    if ((await repo.countPublished(storeId, productId)) >= plan.productLimit) {
+      throw planLimit(`O plano ${plan.name} permite até ${plan.productLimit} produtos publicados. Arquive algum ou mude de plano para publicar mais`)
+    }
+  }
 
   const get = async (storeId: string, id: string): Promise<ProductDetails> => {
     const product = await repo.findProduct(storeId, id)
@@ -57,6 +67,10 @@ export const createProductsService = (deps: { db: Db; repo: CatalogRepository; s
     }
     for (const [label, names] of [['Cor', colors.map((c) => c.name)], ['Tamanho', sizes], ['Material', materials]] as const) {
       if (new Set(names).size !== names.length) throw badRequest(`${label} repetido nas variantes`)
+    }
+    if (input.status === 'published') {
+      const current = id ? await repo.findProduct(storeId, id) : undefined
+      if (current?.status !== 'published') await assertCanPublish(storeId, id)
     }
     const { images, variants, slug: requestedSlug, ...fields } = input
     const data = {
@@ -116,6 +130,7 @@ export const createProductsService = (deps: { db: Db; repo: CatalogRepository; s
       const current = await repo.findProduct(actor.storeId, id)
       if (!current) throw notFound('Produto não encontrado')
       if (data.status === 'published' && current.priceCents === 0) throw badRequest('Informe o preço antes de publicar')
+      if (data.status === 'published' && current.status !== 'published') await assertCanPublish(actor.storeId, id)
       await repo.updateProduct(actor.storeId, id, data)
       if (data.status) await storesRepo.logActivity(actor.storeId, actor.userId, `Produto “${current.name}” ${STATUS_VERB[data.status]}`)
       return get(actor.storeId, id)

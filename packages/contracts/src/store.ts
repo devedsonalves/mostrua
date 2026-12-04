@@ -3,6 +3,7 @@ import { mediaUrlSchema, slugSchema } from './common.js'
 import type { Role } from './auth.js'
 import { normalizePhone } from './whatsapp.js'
 import type { Theme } from './theme.js'
+import type { PlanId } from './billing.js'
 
 export const phoneSchema = z
   .string()
@@ -75,7 +76,7 @@ export interface StoreDetails {
   visibility: Visibility
   hasPassword: boolean
   publishedAt: string | null
-  plan: string
+  plan: PlanId
   theme: Theme
   draftTheme: Theme
   domain: DomainInfo | null

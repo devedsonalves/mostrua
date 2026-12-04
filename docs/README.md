@@ -55,5 +55,7 @@ Um único serviço Node entrega API, painel e lojas (`Dockerfile`). Além das va
 - `APP_SECRET`, `APP_URL` e `TRUST_PROXY` (número de proxies à frente) são obrigatórios na prática.
 - `REDIS_URL` e `STORAGE_DRIVER=s3` são necessários com mais de uma instância.
 - Fotos com S3: preencha as variáveis `S3_*` e rode uma vez `node dist/storage-init.js`. Serve para AWS S3, Cloudflare R2 ou um MinIO próprio. No MinIO, `S3_ENDPOINT` é o endereço interno e `S3_PUBLIC_URL` o público (de preferência com HTTPS, atrás de um proxy ou CDN).
+- `SENTRY_DSN` e `SENTRY_WEB_DSN` ligam o monitoramento de erros da API e do navegador. Use `SENTRY_RELEASE` com o SHA do commit para saber em qual deploy cada erro surgiu. Não saem IP, cookies, cabeçalhos, corpos nem query strings.
+- **Cobrança (Asaas):** `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` ligam os planos pagos. No painel do Asaas, em Integrações → Webhooks, crie um webhook para `{APP_URL}/api/webhooks/asaas` com o mesmo token de autenticação, a fila síncrona e os eventos de cobrança (`PAYMENT_*`) e de assinatura (`SUBSCRIPTION_*`). Teste antes no sandbox (chave `$aact_hmlg_...`). Planos, preços e limites ficam em `packages/contracts/src/billing.ts`.
 - `SMTP_URL` envia a recuperação de senha; `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` ligam o login com Google (callback em `{APP_URL}/api/auth/google/callback`).
 - O proxy de borda precisa de DNS curinga `*.STORE_ROOT_DOMAIN` e de emissão de TLS para os domínios próprios. A aplicação verifica o DNS, mas não emite certificados.

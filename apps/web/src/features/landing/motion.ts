@@ -17,30 +17,23 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
     const mm = gsap.matchMedia()
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      /* ---- Hero: a vitrine acende, depois o texto sobe ---- */
+      /* ---- Hero: o texto sobe, as trilhas se desenham e o celular chega pela borda de baixo ---- */
       const title = SplitText.create(one('hero-title')!, { type: 'words', mask: 'words' })
-      const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
-      intro
-        .fromTo(one('hero-photo')!, { scale: 1.14, filter: 'brightness(0.15) saturate(1.05)' }, {
-          scale: 1, duration: 2.2, ease: 'power2.out',
-          // Lâmpada que pisca antes de firmar.
-          keyframes: { filter: ['brightness(0.15) saturate(1.05)', 'brightness(0.75) saturate(1.05)', 'brightness(0.35) saturate(1.05)', 'brightness(1) saturate(1.05)'] },
-        })
-        .from(q('[data-a="hero-step"]'), { scale: 0, opacity: 0, stagger: 0.12, duration: 0.5, ease: 'back.out(2)' }, 0.3)
-        .from(q('[data-a="hero-step-line"]'), { scaleY: 0, transformOrigin: 'top', stagger: 0.12, duration: 0.5 }, 0.45)
-        .from(one('hero-eyebrow')!, { y: 16, opacity: 0, duration: 0.6 }, 0.35)
-        .from(title.words, { yPercent: 110, duration: 0.9, stagger: 0.07 }, 0.45)
-        .from(q('[data-a="hero-fade"]'), { y: 24, opacity: 0, duration: 0.7, stagger: 0.12 }, 0.95)
-        .from(one('hero-card')!, { xPercent: 105, duration: 0.9, ease: 'power4.out' }, 1.1)
-        .from(one('hero-bubble')!, { y: 40, scale: 0.85, opacity: 0, rotate: -4, duration: 0.7, ease: 'back.out(1.8)' }, 1.5)
+      gsap.set(q('[data-a="hero-line"]'), { strokeDasharray: 1 })
+      gsap.timeline({ defaults: { ease: 'power3.out' } })
+        .from(one('hero-badge')!, { y: 14, opacity: 0, duration: 0.6 }, 0.1)
+        .from(title.words, { yPercent: 110, duration: 0.9, stagger: 0.06 }, 0.2)
+        .from(q('[data-a="hero-fade"]'), { y: 22, opacity: 0, duration: 0.7, stagger: 0.12 }, 0.6)
+        .from(one('hero-phone')!, { yPercent: 45, rotate: 6, duration: 1.3, ease: 'power4.out' }, 0.55)
+        .fromTo(q('[data-a="hero-line"]'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.6, stagger: 0.08, ease: 'power2.inOut' }, 0.7)
+        .from(q('[data-a="hero-node"]'), { scale: 0, opacity: 0, transformOrigin: '50% 50%', stagger: 0.06, duration: 0.5, ease: 'back.out(2)' }, 1.2)
+        .from(q('[data-a="hero-stat"]'), { yPercent: 100, duration: 0.9, stagger: 0.12, ease: 'power4.out' }, 1.1)
+        .from(one('hero-tile')!, { scale: 0.5, rotate: -12, opacity: 0, duration: 0.6, ease: 'back.out(2.2)' }, 1.4)
+        .from(one('hero-about')!, { y: 20, opacity: 0, duration: 0.7 }, 1.3)
 
-      // A foto desce mais devagar que a página.
-      gsap.to(one('hero-photo')!, {
-        yPercent: 12, ease: 'none',
-        scrollTrigger: { trigger: one('hero')!, start: 'top top', end: 'bottom top', scrub: true },
-      })
-      gsap.to(one('hero-bubble')!, {
-        y: -80, ease: 'none',
+      // Ao rolar, o celular continua subindo um pouco, mostrando mais da loja.
+      gsap.to(one('hero-phone')!, {
+        yPercent: -10, ease: 'none',
         scrollTrigger: { trigger: one('hero')!, start: 'top top', end: 'bottom top', scrub: true },
       })
 
@@ -86,6 +79,12 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
         scrollTrigger: { trigger: one('steps')!, start: 'top 75%' },
       })
 
+      /* ---- Painel: as telas sobem para dentro dos cartões ---- */
+      gsap.from(q('[data-a="panel-shot"]'), {
+        y: 80, opacity: 0, stagger: 0.15, duration: 1, ease: 'power3.out',
+        scrollTrigger: { trigger: one('panel')!, start: 'top 70%' },
+      })
+
       /* ---- Recursos: cada cartão entra com o próprio detalhe ---- */
       ScrollTrigger.batch(q('[data-a="tile"]'), {
         start: 'top 88%', once: true,
@@ -104,12 +103,21 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
         scrollTrigger: { trigger: q('[data-a="order-item"]')[0], start: 'top 88%' },
       })
 
-      /* ---- Fechamento ---- */
-      const closing = SplitText.create(one('closing-title')!, { type: 'words', mask: 'words' })
-      gsap.from(closing.words, {
-        yPercent: 110, stagger: 0.06, duration: 0.9, ease: 'power3.out',
-        scrollTrigger: { trigger: one('closing-title')!, start: 'top 85%' },
+      /* ---- Perguntas ---- */
+      gsap.from(q('[data-a="faq-item"]'), {
+        y: 24, opacity: 0, stagger: 0.06, duration: 0.6, ease: 'power3.out',
+        scrollTrigger: { trigger: one('faq')!, start: 'top 75%' },
       })
+
+      /* ---- Fechamento: a vitrine acende de novo, como no início ---- */
+      const closing = SplitText.create(one('closing-title')!, { type: 'words', mask: 'words' })
+      gsap.timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: { trigger: one('cta')!, start: 'top 70%' } })
+        .fromTo(one('cta-photo')!, { scale: 1.1, filter: 'brightness(0.15)' }, {
+          scale: 1, duration: 1.8, ease: 'power2.out',
+          keyframes: { filter: ['brightness(0.15)', 'brightness(0.7)', 'brightness(0.3)', 'brightness(1)'] },
+        })
+        .from(closing.words, { yPercent: 110, stagger: 0.06, duration: 0.9 }, 0.3)
+        .from(q('[data-a="cta-fade"]'), { y: 24, opacity: 0, stagger: 0.12, duration: 0.7 }, 0.75)
     })
   }, { scope: root })
 }

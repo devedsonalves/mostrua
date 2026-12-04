@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import { RedisStore } from 'rate-limit-redis'
+import { captureError } from '../infra/monitoring.js'
 import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
 import { MulterError } from 'multer'
@@ -53,7 +54,7 @@ export const createLimiter = (redis: Redis | null, enabled: boolean) => (name: s
   })
 export type Limiter = ReturnType<typeof createLimiter>
 
-export const errorHandler = (logger: Logger): ErrorRequestHandler => (err, _req, res, next) => {
+export const errorHandler = (logger: Logger): ErrorRequestHandler => (err, req, res, next) => {
   if (res.headersSent) return next(err)
   let error = err
   if (err instanceof MulterError) {
@@ -66,5 +67,6 @@ export const errorHandler = (logger: Logger): ErrorRequestHandler => (err, _req,
     return
   }
   logger.error({ err }, 'Erro não tratado')
+  captureError(err, { req })
   res.status(500).json({ error: { code: 'internal', message: 'Algo deu errado do nosso lado. Tente de novo em instantes' } })
 }

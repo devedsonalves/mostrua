@@ -1,8 +1,8 @@
 import {
   type CreateStoreInput, type DomainInfo, type Role, type StoreDetails, type Theme, type UpdateStoreInput, type Visibility,
-  DEFAULT_WHATSAPP_TEMPLATE, PRESET_THEMES,
+  DEFAULT_WHATSAPP_TEMPLATE, PLANS, PRESET_THEMES, asPlan,
 } from '@mostrua/contracts'
-import { badRequest, conflict, isUniqueViolation, notFound } from '../../core/errors.js'
+import { badRequest, conflict, isUniqueViolation, notFound, planLimit } from '../../core/errors.js'
 import { hashPassword, randomToken } from '../../core/crypto.js'
 import type { Db } from '../../db/client.js'
 import type { Cache } from '../../infra/cache.js'
@@ -46,7 +46,12 @@ export const createStoresService = ({ db, repo, cache, dns, rootDomain, cnameTar
     const [store, domain] = await Promise.all([repo.findById(storeId), repo.findDomain(storeId)])
     if (!store) throw notFound('Loja não encontrada')
     const { passwordHash, createdAt: _c, updatedAt: _u, publishedAt, ...rest } = store
-    return { ...rest, publishedAt: publishedAt?.toISOString() ?? null, hasPassword: Boolean(passwordHash), domain: domainInfo(domain), role }
+    return { ...rest, plan: asPlan(rest.plan), publishedAt: publishedAt?.toISOString() ?? null, hasPassword: Boolean(passwordHash), domain: domainInfo(domain), role }
+  }
+
+  const assertCustomDomain = async (storeId: string) => {
+    const store = await repo.findById(storeId)
+    if (!PLANS[asPlan(store?.plan)].customDomain) throw planLimit('Domínio próprio faz parte do plano Marca')
   }
 
   const save = async (actor: Actor, data: Parameters<StoresRepository['update']>[1]) => {
@@ -123,6 +128,7 @@ export const createStoresService = ({ db, repo, cache, dns, rootDomain, cnameTar
     },
 
     async setDomain(actor: Actor, hostname: string) {
+      await assertCustomDomain(actor.storeId)
       if (hostname === rootDomain || hostname.endsWith(`.${rootDomain}`)) {
         throw badRequest('Use um domínio seu', { hostname: 'Use um domínio seu. O endereço da plataforma é alterado em Endereço' })
       }
@@ -136,6 +142,7 @@ export const createStoresService = ({ db, repo, cache, dns, rootDomain, cnameTar
     async verifyDomain(actor: Actor) {
       const domain = await repo.findDomain(actor.storeId)
       if (!domain) throw notFound('Cadastre um domínio primeiro')
+      await assertCustomDomain(actor.storeId)
       const result = await dns.verify(domain.hostname, domain.token)
       const verified = result.txt && result.cname
       try {

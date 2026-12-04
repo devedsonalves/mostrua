@@ -39,6 +39,8 @@ export interface StorefrontCategory {
 export interface StorefrontStore {
   locked: false
   preview: boolean
+  /** Selo "Feito com Mostrua" no rodapé (plano gratuito). */
+  badge: boolean
   id: string
   name: string
   slug: string

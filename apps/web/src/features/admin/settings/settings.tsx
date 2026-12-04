@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy } from 'lucide-react'
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { type AccountDeletionPreview, DELETE_ACCOUNT_WORD, type SessionUser, type StoreDetails, type UpdateStoreInput, type Visibility, buildProductMessage, formatCents } from '@mostrua/contracts'
+import { type AccountDeletionPreview, DELETE_ACCOUNT_WORD, type SessionUser, type StoreDetails, type UpdateStoreInput, type Visibility, PLANS, buildProductMessage, formatCents } from '@mostrua/contracts'
 import { api, fieldErrors } from '@/shared/api/client'
 import { timeAgo, useTitle } from '@/shared/lib/utils'
-import { Button, IconButton } from '@/shared/ui/button'
+import { Button, ButtonLink, IconButton } from '@/shared/ui/button'
 import { ConfirmDialog, Dialog } from '@/shared/ui/dialog'
 import { Card } from '@/shared/ui/feedback'
 import { Input, PasswordInput, Segmented, Select, Textarea } from '@/shared/ui/form'
@@ -14,6 +14,7 @@ import { useToast } from '@/shared/ui/toast'
 import { UnsavedGuard } from '@/shared/ui/unsaved-guard'
 import { sessionKey, useAdmin, useAppConfig, useStoreMutation } from '../api'
 import { PageHeader } from '../layout/admin-layout'
+import { PLANS_LINK, PlanSection } from './billing'
 
 type EditableKey = Exclude<keyof UpdateStoreInput, undefined>
 type Editable = Pick<StoreDetails, EditableKey>
@@ -61,6 +62,18 @@ const DomainCard = () => {
   const remove = useStoreMutation((path) => api.delete(`${path}/domain`))
   const { domain } = store
   const copy = (value: string) => navigator.clipboard.writeText(value).then(() => toast.success('Copiado'), () => toast.error('Não foi possível copiar'))
+  if (!PLANS[store.plan].customDomain) {
+    return (
+      <Card title="Domínio próprio">
+        <p className="text-ink-2">
+          {domain?.status === 'verified'
+            ? <>{domain.hostname} está desligado porque a loja saiu do plano Marca. A loja continua no endereço da plataforma.</>
+            : <>Use o endereço da sua marca, como loja.suamarca.com.br. O domínio próprio faz parte do plano Marca.</>}
+        </p>
+        <ButtonLink to={PLANS_LINK} className="mt-4">Ver planos</ButtonLink>
+      </Card>
+    )
+  }
   return (
     <Card title="Domínio próprio">
       {!domain ? (
@@ -133,7 +146,7 @@ const VisibilityCard = () => {
 }
 
 const AccountTab = () => {
-  const { user, store } = useAdmin()
+  const { user } = useAdmin()
   const client = useQueryClient()
   const toast = useToast()
   const [name, setName] = useState(user.name)
@@ -165,7 +178,7 @@ const AccountTab = () => {
           <Button type="submit" className="justify-self-start" loading={password.isPending}>Alterar senha</Button>
         </form>
       </Card>
-      <Card title="Plano"><p className="text-ink-2">{store.name} está no plano <strong className="text-ink">{store.plan === 'free' ? 'gratuito' : store.plan}</strong>.</p></Card>
+      <PlanSection />
       <DeleteAccount />
     </>
   )

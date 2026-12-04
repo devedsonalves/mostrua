@@ -7,7 +7,8 @@ const api = process.env.VITE_API_PROXY ?? 'http://localhost:3333'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  server: { port: 5180, strictPort: true, proxy: { '/api': api, '/media': api } },
+  // allowedHosts: túneis do ngrok, para o webhook do Asaas chegar ao ambiente local.
+  server: { port: 5180, strictPort: true, allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app'], proxy: { '/api': api, '/media': api } },
   // Fontes embutidas como data: URI atrapalham o cache e a CSP.
   build: { assetsInlineLimit: 0, sourcemap: false },
 })

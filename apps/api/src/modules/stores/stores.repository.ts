@@ -1,4 +1,5 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
+import { PLANS, PLAN_IDS } from '@mostrua/contracts'
 import type { Executor } from '../../db/client.js'
 import { activities, domains, memberships, stores, users } from '../../db/schema.js'
 
@@ -16,7 +17,8 @@ export const createStoresRepository = (db: Executor) => ({
       .select({ slug: stores.slug })
       .from(domains)
       .innerJoin(stores, eq(stores.id, domains.storeId))
-      .where(and(eq(domains.hostname, hostname), eq(domains.status, 'verified')))
+      // Fora do plano com domínio próprio, o domínio para de abrir a loja (o endereço da plataforma continua).
+      .where(and(eq(domains.hostname, hostname), eq(domains.status, 'verified'), inArray(stores.plan, PLAN_IDS.filter((p) => PLANS[p].customDomain))))
     return row?.slug ?? null
   },
   insert: async (data: typeof stores.$inferInsert) => (await db.insert(stores).values(data).returning())[0]!,

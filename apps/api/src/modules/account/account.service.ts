@@ -4,6 +4,7 @@ import { verifyPassword } from '../../core/crypto.js'
 import { badRequest, unauthorized } from '../../core/errors.js'
 import type { Db } from '../../db/client.js'
 import type { Cache } from '../../infra/cache.js'
+import { captureError } from '../../infra/monitoring.js'
 import type { Storage } from '../../infra/storage.js'
 import { hostCacheKey, storeCacheKey } from '../stores/stores.service.js'
 import { createAccountRepository } from './account.repository.js'
@@ -15,9 +16,11 @@ interface Deps {
   logger: Logger
   /** Grava os eventos em memória antes de apagar lojas, para o lote não falhar por loja inexistente. */
   flushEvents: () => Promise<void>
+  /** Encerra as assinaturas das lojas que vão sumir; se falhar, a exclusão não acontece (senão o Asaas seguiria cobrando). */
+  cancelBilling: (storeIds: string[]) => Promise<void>
 }
 
-export const createAccountService = ({ db, cache, storage, logger, flushEvents }: Deps) => {
+export const createAccountService = ({ db, cache, storage, logger, flushEvents, cancelBilling }: Deps) => {
   const repo = createAccountRepository(db)
 
   const preview = async (userId: string): Promise<AccountDeletionPreview> => {
@@ -47,6 +50,7 @@ export const createAccountService = ({ db, cache, storage, logger, flushEvents }
       const ids = storesDeleted.map((s) => s.id)
       const hostnames = await repo.hostnamesOf(ids)
 
+      await cancelBilling(ids)
       await flushEvents()
       await db.transaction(async (tx) => {
         const r = createAccountRepository(tx)
@@ -58,7 +62,10 @@ export const createAccountService = ({ db, cache, storage, logger, flushEvents }
       await cache.forget(...storesDeleted.map((s) => storeCacheKey(s.slug)), ...hostnames.map(hostCacheKey))
         .catch((err) => logger.warn({ err }, 'Falha ao limpar o cache das lojas excluídas'))
       for (const id of ids) {
-        await storage.removePrefix(`${id}/`).catch((err) => logger.error({ err, storeId: id }, 'Falha ao apagar as fotos de uma loja excluída'))
+        await storage.removePrefix(`${id}/`).catch((err) => {
+          logger.error({ err, storeId: id }, 'Falha ao apagar as fotos de uma loja excluída')
+          captureError(err, { task: 'delete-store-media' })
+        })
       }
       logger.info({ userId, stores: ids.length }, 'Conta excluída')
     },

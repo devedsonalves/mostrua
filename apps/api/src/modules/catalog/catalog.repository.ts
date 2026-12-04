@@ -39,6 +39,12 @@ export const createCatalogRepository = (db: Executor) => {
     imagesOf,
     variantsOf,
 
+    async countPublished(storeId: string, exceptId?: string) {
+      const [row] = await db.select({ n: count() }).from(products)
+        .where(and(eq(products.storeId, storeId), eq(products.status, 'published'), exceptId ? ne(products.id, exceptId) : undefined))
+      return row?.n ?? 0
+    },
+
     async listAdmin(storeId: string, q: ProductQuery) {
       const base = and(eq(products.storeId, storeId), matches(q.q), q.categoryId ? eq(products.categoryId, q.categoryId) : undefined)
       const order = {

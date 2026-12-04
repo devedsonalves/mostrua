@@ -87,7 +87,7 @@ export const createAnalyticsRepository = (db: Executor) => ({
     const [statuses, [cats], [store]] = await Promise.all([
       db.select({ status: products.status, n: count() }).from(products).where(eq(products.storeId, storeId)).groupBy(products.status),
       db.select({ n: count() }).from(categories).where(eq(categories.storeId, storeId)),
-      db.select({ whatsapp: stores.whatsapp, publishedAt: stores.publishedAt, theme: stores.theme }).from(stores).where(eq(stores.id, storeId)),
+      db.select({ whatsapp: stores.whatsapp, publishedAt: stores.publishedAt, theme: stores.theme, plan: stores.plan }).from(stores).where(eq(stores.id, storeId)),
     ])
     return { statuses, categories: cats!.n, store: store! }
   },

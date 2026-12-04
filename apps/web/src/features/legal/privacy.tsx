@@ -23,6 +23,7 @@ const sections: LegalSection[] = [
         'Cadastro: nome, e-mail e senha (guardada apenas como hash). No login com o Google, recebemos nome, e-mail e o identificador da conta Google.',
         'Loja: nome, endereço da vitrine, logotipo, número de WhatsApp, redes sociais, endereço físico e horários, se informados.',
         'Catálogo: produtos, fotos, preços, variações e categorias.',
+        'Cobrança (só para quem assina um plano pago): nome ou razão social, CPF ou CNPJ e e-mail para as faturas. O documento completo vai direto para o Asaas; guardamos apenas os 4 últimos caracteres, para você reconhecer o cadastro.',
         'Uso e segurança: sessões ativas, data de acesso, endereço IP e registros técnicos de erro.',
       ]} />
       <p><Strong>De compradores</Strong></p>
@@ -40,6 +41,7 @@ const sections: LegalSection[] = [
       <><Strong>Prestar o serviço</Strong> (criar a conta, publicar a loja, enviar recuperação de senha): execução de contrato.</>,
       <><Strong>Métricas da loja</Strong> (visitas, cliques e produtos mais vistos, mostrados ao lojista): legítimo interesse do lojista. O reconhecimento de visitantes que voltam depende do seu consentimento.</>,
       <><Strong>Segurança e prevenção a fraudes</Strong> (limite de tentativas, registros de acesso): legítimo interesse e cumprimento de obrigação legal, como a guarda de registros de acesso prevista no Marco Civil da Internet.</>,
+      <><Strong>Cobrança dos planos pagos</Strong> (cobrar, emitir comprovantes e cumprir obrigações fiscais): execução de contrato e cumprimento de obrigação legal.</>,
       <><Strong>Comunicações sobre a conta</Strong> (avisos de mudanças, cobrança e segurança): execução de contrato.</>,
     ]} />,
   },
@@ -50,6 +52,8 @@ const sections: LegalSection[] = [
       <List items={[
         'provedores de infraestrutura que hospedam o sistema, o banco de dados e as imagens;',
         'o serviço de envio de e-mails, para mensagens como a recuperação de senha;',
+        'o Asaas, instituição de pagamento que processa as assinaturas, com os dados de cobrança de quem assina um plano pago. Os dados do cartão são digitados direto na página do Asaas e não passam pelos nossos servidores;',
+        'o serviço de monitoramento de erros (Sentry), que recebe a descrição técnica de falhas do sistema, sem nome, e-mail, endereço IP, cookies nem o conteúdo de formulários;',
         'o Google, quando você escolhe entrar com a conta Google;',
         'autoridades públicas, quando houver ordem judicial ou obrigação legal.',
       ]} />
@@ -65,6 +69,7 @@ const sections: LegalSection[] = [
     body: <List items={[
       'Dados da conta e da loja: enquanto a conta estiver ativa. Ao excluir a conta, são apagados na hora, com as fotos e as métricas das lojas, exceto o que a lei obrigar a manter. Cópias de segurança do banco são sobrescritas em até 30 dias.',
       `Eventos de navegação das lojas: até ${EVENT_RETENTION_MONTHS} meses, para os gráficos anuais do painel. Depois disso, são apagados automaticamente.`,
+      'Dados de cobrança: o Asaas guarda os registros de pagamento pelo prazo exigido pela legislação fiscal (em geral, 5 anos), mesmo depois da exclusão da conta.',
       'Registros de acesso: 6 meses, como determina o Marco Civil da Internet.',
       'Sessões de login: até expirarem ou até você sair.',
     ]} />,

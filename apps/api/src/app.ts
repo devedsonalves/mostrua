@@ -15,12 +15,15 @@ import { createDb } from './db/client.js'
 import { actorOf } from './http/helpers.js'
 import { createLimiter, errorHandler, loadUser, requireAuth, requireMember, verifyOrigin } from './http/middleware.js'
 import { webRoutes } from './http/web.js'
+import { type PaymentGateway, asaasBaseUrl, createAsaasGateway } from './infra/asaas.js'
 import { createMemoryCache, createRedisCache } from './infra/cache.js'
 import { type Mailer, createMailer } from './infra/mailer.js'
 import { createStorage } from './infra/storage.js'
 import { createAnalyticsRepository } from './modules/analytics/analytics.repository.js'
 import { createAnalyticsService } from './modules/analytics/analytics.service.js'
 import { accountRoutes } from './modules/account/account.routes.js'
+import { billingRoutes, billingWebhookRoutes } from './modules/billing/billing.routes.js'
+import { createBillingService } from './modules/billing/billing.service.js'
 import { createAccountService } from './modules/account/account.service.js'
 import { createAuthRepository } from './modules/auth/auth.repository.js'
 import { authRoutes } from './modules/auth/auth.routes.js'
@@ -39,7 +42,7 @@ import { storeRoutes, storesRootRoutes } from './modules/stores/stores.routes.js
 import { createStoresService } from './modules/stores/stores.service.js'
 
 /** Composition root: o único lugar que conhece as implementações concretas. */
-export const createContainer = (env: Env, overrides: { mailer?: Mailer; dns?: DnsVerifier; logger?: Logger } = {}) => {
+export const createContainer = (env: Env, overrides: { mailer?: Mailer; dns?: DnsVerifier; logger?: Logger; gateway?: PaymentGateway | null } = {}) => {
   const logger = overrides.logger ?? pino({ level: env.NODE_ENV === 'test' ? 'silent' : 'info' })
   const { db, pool } = createDb(env.DATABASE_URL)
   const redis = env.REDIS_URL ? new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 3000 }) : null
@@ -57,13 +60,17 @@ export const createContainer = (env: Env, overrides: { mailer?: Mailer; dns?: Dn
   const products = createProductsService({ db, repo: catalogRepo, storesRepo })
   const categories = createCategoriesService({ db, repo: catalogRepo, storesRepo })
   const analytics = createAnalyticsService({ repo: createAnalyticsRepository(db), storesRepo, cache, logger })
+  const gateway = overrides.gateway !== undefined
+    ? overrides.gateway
+    : env.ASAAS_API_KEY ? createAsaasGateway({ apiKey: env.ASAAS_API_KEY, baseUrl: asaasBaseUrl(env.ASAAS_API_KEY, env.ASAAS_API_URL) }) : null
+  const billing = createBillingService({ db, gateway, webhookToken: env.ASAAS_WEBHOOK_TOKEN, cache, logger })
   const storage = createStorage(env)
   const media = createMediaService(storage)
-  const account = createAccountService({ db, cache, storage, logger, flushEvents: () => analytics.flush() })
+  const account = createAccountService({ db, cache, storage, logger, flushEvents: () => analytics.flush(), cancelBilling: (ids) => billing.cancelForStores(ids) })
   const storefront = createStorefrontService({ stores, repo: catalogRepo, cache, secret: env.APP_SECRET })
 
   return {
-    env, logger, db, redis, auth, account, stores, products, categories, analytics, media, storefront,
+    env, logger, db, redis, auth, account, billing, stores, products, categories, analytics, media, storefront,
     async close() {
       await analytics.flush()
       redis?.disconnect()
@@ -84,6 +91,8 @@ export const createApp = (c: Container) => {
         directives: {
           imgSrc: ["'self'", 'data:', 'blob:', 'https:', ...(env.S3_PUBLIC_URL ? [new URL(env.S3_PUBLIC_URL).origin] : [])],
           styleSrc: ["'self'", "'unsafe-inline'"],
+          // O navegador envia os erros direto ao Sentry.
+          connectSrc: ["'self'", ...(env.SENTRY_WEB_DSN ? [new URL(env.SENTRY_WEB_DSN).origin] : [])],
           fontSrc: ["'self'", 'data:'],
           upgradeInsecureRequests: env.NODE_ENV === 'production' && env.APP_URL.startsWith('https') ? [] : null,
         },
@@ -103,6 +112,9 @@ export const createApp = (c: Container) => {
     await c.db.execute(sql`select 1`)
     res.json({ ok: true })
   })
+
+  // Antes do roteador da API: o Asaas não manda cookie nem Origin, e o corpo é lido aqui mesmo.
+  app.use('/api/webhooks', billingWebhookRoutes(c.billing))
 
   const api = Router()
   api.use(express.json({ limit: '1mb' }), cookieParser(), loadUser(c.auth))
@@ -125,6 +137,7 @@ export const createApp = (c: Container) => {
   tenant.use('/products', productRoutes(c.products, c.analytics))
   tenant.use('/categories', categoryRoutes(c.categories))
   tenant.use('/media', mediaRoutes(c.media, limiter))
+  tenant.use('/billing', billingRoutes(c.billing, limiter))
   tenant.get('/overview', async (req, res) => void res.json(await c.analytics.overview(actorOf(req).storeId)))
   tenant.use('/', storeRoutes(c.stores, limiter))
   api.use('/stores/:storeId', requireAuth, tenant)

@@ -91,7 +91,15 @@ export const webRoutes = (deps: { env: Env; stores: StoresService; storefront: S
   const dist = path.resolve(env.WEB_DIST)
   const indexFile = path.join(dist, 'index.html')
   if (!existsSync(indexFile)) return router
-  const template = readFileSync(indexFile, 'utf8')
+  // O DSN do navegador é público por natureza; vai no HTML para a mesma imagem servir qualquer ambiente.
+  const sentryMeta = env.SENTRY_WEB_DSN
+    ? [
+        `<meta name="sentry-dsn" content="${escape(env.SENTRY_WEB_DSN)}">`,
+        `<meta name="sentry-environment" content="${escape(env.SENTRY_ENVIRONMENT ?? env.NODE_ENV)}">`,
+        ...(env.SENTRY_RELEASE ? [`<meta name="sentry-release" content="${escape(env.SENTRY_RELEASE)}">`] : []),
+      ].join('\n    ')
+    : ''
+  const template = readFileSync(indexFile, 'utf8').replace('</head>', () => (sentryMeta ? `  ${sentryMeta}\n  </head>` : '</head>'))
   const appHost = new URL(env.APP_URL).hostname
 
   router.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }))
